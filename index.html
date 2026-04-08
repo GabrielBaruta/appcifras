@@ -1,0 +1,410 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Home, Search, Music, Mic, Sliders, CheckCircle, 
+  Play, Pause, ChevronUp, ChevronDown, RefreshCw, 
+  Settings, ListMusic, ArrowLeft, Plus
+} from 'lucide-react';
+
+// --- MOCK DATA ---
+const ALL_CHORDS = {
+  maiores: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+  menores: ['Cm', 'Dm', 'Em', 'Fm', 'Gm', 'Am', 'Bm'],
+  setimas: ['C7', 'D7', 'E7', 'F7', 'G7', 'A7', 'B7'],
+  menorSetima: ['Cm7', 'Dm7', 'Em7', 'Fm7', 'Gm7', 'Am7', 'Bm7'],
+};
+
+const MOCK_SONGS = [
+  { id: 1, title: "Tempo Perdido", artist: "Legião Urbana", chords: ['C', 'Am', 'Em', 'G'], difficulty: "Fácil" },
+  { id: 2, title: "Wonderwall", artist: "Oasis", chords: ['Em7', 'G', 'Dsus4', 'A7sus4', 'Cadd9'], difficulty: "Médio" },
+  { id: 3, title: "Pais e Filhos", artist: "Legião Urbana", chords: ['C', 'G', 'Am', 'F', 'Dm'], difficulty: "Fácil" },
+  { id: 4, title: "Garota de Ipanema", artist: "Tom Jobim", chords: ['Fmaj7', 'G7', 'Gm7', 'Gb7'], difficulty: "Avançado" },
+];
+
+const MOCK_LYRICS_CHORDS = `
+[C]Todos os dias quando a[Am]cordo
+Não tenho mais o [Em]tempo que pas[G]sou
+Mas tenho muito [C]tempo
+Temos todo o [Am]tempo do mun[Em]do [G]
+
+[C]Todos os dias antes de [Am]dormir
+Lembro e es[Em]queço como foi o [G]dia
+[C]Sempre em fren[Am]te
+Não temos [Em]tempo a per[G]der
+`;
+
+export default function App() {
+  const [currentView, setCurrentView] = useState('home');
+  const [knownChords, setKnownChords] = useState(['C', 'G', 'Am', 'Em']);
+  const [activeSong, setActiveSong] = useState(null);
+
+  // Navegação inferior
+  const NavItem = ({ id, icon: Icon, label }) => (
+    <button 
+      onClick={() => setCurrentView(id)}
+      className={`flex flex-col items-center justify-center w-full py-2 ${currentView === id ? 'text-emerald-400' : 'text-gray-400 hover:text-gray-200'}`}
+    >
+      <Icon size={24} />
+      <span className="text-[10px] mt-1 font-medium">{label}</span>
+    </button>
+  );
+
+  return (
+    <div className="flex flex-col h-screen bg-gray-950 text-gray-100 font-sans overflow-hidden">
+      {/* Header */}
+      <header className="bg-gray-900 border-b border-gray-800 p-4 flex justify-between items-center shadow-md z-10">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-gray-900 font-bold">
+            M
+          </div>
+          <h1 className="font-bold text-xl tracking-tight">MusicPro IA</h1>
+        </div>
+        <button className="p-2 rounded-full hover:bg-gray-800 transition">
+          <Settings size={20} className="text-gray-400" />
+        </button>
+      </header>
+
+      {/* Main Content Area */}
+      <main className="flex-1 overflow-y-auto pb-20 custom-scrollbar">
+        {currentView === 'home' && <HomeView knownChords={knownChords} songs={MOCK_SONGS} onOpenReader={() => setCurrentView('reader')} />}
+        {currentView === 'chords' && <ChordsIKnowView knownChords={knownChords} setKnownChords={setKnownChords} />}
+        {currentView === 'reader' && <ReaderView songText={MOCK_LYRICS_CHORDS} onClose={() => setCurrentView('home')} />}
+        {currentView === 'studio' && <StudioView />}
+        {currentView === 'tuner' && <TunerMockView />}
+      </main>
+
+      {/* Bottom Navigation */}
+      <nav className="bg-gray-900 border-t border-gray-800 flex justify-between px-2 pb-safe absolute bottom-0 w-full z-20">
+        <NavItem id="home" icon={Home} label="Início" />
+        <NavItem id="reader" icon={Search} label="Cifras" />
+        <NavItem id="studio" icon={Sliders} label="Studio IA" />
+        <NavItem id="tuner" icon={Mic} label="Afinador" />
+        <NavItem id="chords" icon={CheckCircle} label="Meus Acordes" />
+      </nav>
+    </div>
+  );
+}
+
+// --- VIEWS COMPONENTS ---
+
+function HomeView({ knownChords, songs, onOpenReader }) {
+  // Lógica do Sistema: "Músicas que você pode tocar"
+  const playableSongs = songs.filter(song => 
+    song.chords.every(chord => knownChords.includes(chord))
+  );
+
+  const plusOneSongs = songs.filter(song => {
+    const unknown = song.chords.filter(chord => !knownChords.includes(chord));
+    return unknown.length === 1;
+  });
+
+  return (
+    <div className="p-5 space-y-8 animate-fadeIn">
+      {/* Hero Section */}
+      <section className="bg-gradient-to-r from-gray-800 to-gray-900 rounded-2xl p-5 border border-gray-700 shadow-lg">
+        <h2 className="text-sm font-semibold text-emerald-400 mb-1">Seu Progresso</h2>
+        <p className="text-2xl font-bold mb-4">Você domina {knownChords.length} acordes</p>
+        <div className="flex gap-3">
+          <button onClick={() => {}} className="bg-emerald-500 hover:bg-emerald-600 text-gray-950 px-4 py-2 rounded-lg font-bold text-sm transition flex items-center gap-2">
+            <Plus size={16} /> Nova Cifra
+          </button>
+          <button className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-lg font-medium text-sm transition flex items-center gap-2">
+            <ListMusic size={16} /> Setlists
+          </button>
+        </div>
+      </section>
+
+      {/* Recomendações */}
+      <section>
+        <div className="flex justify-between items-end mb-4">
+          <h3 className="text-lg font-bold flex items-center gap-2">
+            <CheckCircle className="text-emerald-400" size={20} />
+            Músicas que você já pode tocar
+          </h3>
+        </div>
+        <div className="grid grid-cols-1 gap-3">
+          {playableSongs.length > 0 ? playableSongs.map(song => (
+            <SongCard key={song.id} song={song} onClick={onOpenReader} badge="Perfeito" />
+          )) : (
+            <p className="text-gray-400 text-sm bg-gray-900 p-4 rounded-xl border border-gray-800">Aprenda mais acordes para desbloquear músicas!</p>
+          )}
+        </div>
+      </section>
+
+      {/* Evolução Gradual */}
+      <section>
+         <h3 className="text-lg font-bold flex items-center gap-2 mb-4">
+            <RefreshCw className="text-cyan-400" size={20} />
+            Aprenda 1 acorde novo
+          </h3>
+        <div className="grid grid-cols-1 gap-3">
+          {plusOneSongs.map(song => {
+             const newChord = song.chords.find(c => !knownChords.includes(c));
+             return (
+               <SongCard key={song.id} song={song} onClick={onOpenReader} badge={`Aprenda ${newChord}`} badgeColor="bg-cyan-500/20 text-cyan-300" />
+             );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function ReaderView({ songText, onClose }) {
+  const [transpose, setTranspose] = useState(0);
+  const [fontSize, setFontSize] = useState(16);
+  const [autoScroll, setAutoScroll] = useState(false);
+
+  // Renderizador simplificado de cifra inline para o protótipo
+  const renderText = () => {
+    return songText.split('\n').map((line, idx) => {
+      // Separa os acordes da letra baseado em colchetes [C]
+      const parts = line.split(/(\[.*?\])/g);
+      return (
+        <div key={idx} className="leading-relaxed whitespace-pre-wrap flex items-end min-h-[1.5rem]">
+          {parts.map((part, i) => {
+            if (part.startsWith('[') && part.endsWith(']')) {
+              const chord = part.slice(1, -1);
+              return (
+                <span key={i} className="text-emerald-400 font-bold relative group cursor-pointer -top-4 mr-1">
+                  {chord}
+                  {/* Tooltip de diagrama de acorde simulado */}
+                  <div className="hidden group-hover:block absolute bottom-full left-0 mb-1 bg-gray-800 text-xs p-2 rounded border border-gray-700 w-24 z-50 shadow-xl">
+                    <div className="text-center border-b border-gray-600 pb-1 mb-1">{chord}</div>
+                    <div className="grid grid-cols-3 gap-1 h-12 bg-gray-900 p-1">
+                      <div className="border-r border-gray-600"></div><div className="border-r border-gray-600"></div><div></div>
+                    </div>
+                  </div>
+                </span>
+              );
+            }
+            return <span key={i}>{part}</span>;
+          })}
+        </div>
+      );
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-full bg-gray-900">
+      {/* Reader Toolbar */}
+      <div className="bg-gray-800 p-3 flex items-center justify-between border-b border-gray-700 sticky top-0 z-30">
+        <div className="flex items-center gap-3">
+          <button className="bg-gray-700 p-2 rounded-lg" onClick={() => setTranspose(t => t - 1)}><ChevronDown size={16} /></button>
+          <span className="font-mono font-bold text-emerald-400 min-w-[3rem] text-center">{transpose > 0 ? `+${transpose}` : transpose}</span>
+          <button className="bg-gray-700 p-2 rounded-lg" onClick={() => setTranspose(t => t + 1)}><ChevronUp size={16} /></button>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          <button className="text-gray-400 p-2" onClick={() => setFontSize(f => Math.max(12, f - 2))}>A-</button>
+          <button className="text-gray-400 p-2" onClick={() => setFontSize(f => Math.min(24, f + 2))}>A+</button>
+          <button 
+            className={`p-2 rounded-full ${autoScroll ? 'bg-emerald-500 text-gray-900' : 'bg-gray-700 text-gray-300'}`}
+            onClick={() => setAutoScroll(!autoScroll)}
+          >
+            {autoScroll ? <Pause size={18} /> : <Play size={18} />}
+          </button>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div 
+        className="p-6 overflow-y-auto flex-1 font-mono transition-all duration-300"
+        style={{ fontSize: `${fontSize}px` }}
+      >
+        <h2 className="text-2xl font-bold mb-1 font-sans">Tempo Perdido</h2>
+        <p className="text-gray-400 mb-8 font-sans">Legião Urbana</p>
+        
+        <div className="pt-4">
+          {renderText()}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StudioView() {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [volumes, setVolumes] = useState({ voz: 100, bateria: 100, baixo: 100, outros: 100 });
+
+  const handleProcess = () => {
+    setIsProcessing(true);
+    setTimeout(() => setIsProcessing(false), 3000);
+  };
+
+  return (
+    <div className="p-5 h-full flex flex-col">
+      <h2 className="text-2xl font-bold mb-2">IA Studio</h2>
+      <p className="text-gray-400 text-sm mb-6">Separação de canais e detecção de acordes automática.</p>
+
+      {/* Upload Mock */}
+      <div className="border-2 border-dashed border-gray-700 rounded-2xl p-8 flex flex-col items-center justify-center bg-gray-800/50 mb-6">
+        <Music size={48} className="text-emerald-400 mb-4" />
+        <h3 className="font-bold mb-1">Importar Áudio ou Vídeo</h3>
+        <p className="text-xs text-gray-500 text-center mb-4">MP3, WAV, ou Link do YouTube</p>
+        <button 
+          onClick={handleProcess}
+          className="bg-emerald-500 text-gray-950 font-bold px-6 py-3 rounded-full flex items-center gap-2 hover:bg-emerald-400"
+        >
+          {isProcessing ? <RefreshCw className="animate-spin" size={20} /> : <Plus size={20} />}
+          {isProcessing ? "Analisando com IA..." : "Selecionar Arquivo"}
+        </button>
+      </div>
+
+      {/* Mixer Mock */}
+      <div className="bg-gray-800 p-5 rounded-2xl border border-gray-700 flex-1">
+        <h3 className="font-bold mb-4 flex items-center gap-2"><Sliders size={18} className="text-cyan-400" /> Mixer Multi-faixas</h3>
+        <div className="space-y-6">
+          {Object.entries(volumes).map(([track, vol]) => (
+            <div key={track} className="flex items-center gap-4">
+              <span className="w-16 text-sm font-medium capitalize text-gray-300">{track}</span>
+              <input 
+                type="range" min="0" max="100" value={vol}
+                onChange={(e) => setVolumes({...volumes, [track]: e.target.value})}
+                className="flex-1 accent-emerald-500 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer"
+              />
+              <span className="w-8 text-xs text-right text-gray-500">{vol}%</span>
+            </div>
+          ))}
+        </div>
+        
+        <div className="mt-8 pt-6 border-t border-gray-700">
+           <button className="w-full bg-gray-700 py-3 rounded-xl font-medium text-emerald-400 border border-gray-600 flex justify-center items-center gap-2">
+             <ListMusic size={18} /> Gerar Cifra Automática
+           </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChordsIKnowView({ knownChords, setKnownChords }) {
+  const toggleChord = (chord) => {
+    if (knownChords.includes(chord)) {
+      setKnownChords(knownChords.filter(c => c !== chord));
+    } else {
+      setKnownChords([...knownChords, chord]);
+    }
+  };
+
+  return (
+    <div className="p-5">
+      <h2 className="text-2xl font-bold mb-2">Acordes que eu sei</h2>
+      <p className="text-gray-400 text-sm mb-6">Marque os acordes que você já domina. Nós sugeriremos músicas baseadas nisso.</p>
+
+      <div className="space-y-6">
+        {Object.entries(ALL_CHORDS).map(([category, chords]) => (
+          <div key={category}>
+            <h3 className="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3">{category}</h3>
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+              {chords.map(chord => {
+                const isKnown = knownChords.includes(chord);
+                return (
+                  <button
+                    key={chord}
+                    onClick={() => toggleChord(chord)}
+                    className={`py-3 rounded-xl font-bold border transition-all ${
+                      isKnown 
+                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-400' 
+                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:border-gray-500'
+                    }`}
+                  >
+                    {chord}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function TunerMockView() {
+  const [pitch, setPitch] = useState('E');
+  const [cents, setCents] = useState(0);
+  const [isActive, setIsActive] = useState(false);
+
+  // Simulação de afinador
+  useEffect(() => {
+    let interval;
+    if (isActive) {
+      interval = setInterval(() => {
+        const notes = ['E', 'A', 'D', 'G', 'B', 'e'];
+        const randomNote = notes[Math.floor(Math.random() * notes.length)];
+        const randomCents = Math.floor(Math.random() * 60) - 30; // -30 a +30
+        setPitch(randomNote);
+        setCents(randomCents);
+      }, 500);
+    }
+    return () => clearInterval(interval);
+  }, [isActive]);
+
+  const isTuned = Math.abs(cents) < 5;
+
+  return (
+    <div className="h-full flex flex-col items-center justify-center p-5 relative">
+       <div className="absolute top-5 right-5">
+          <span className="bg-gray-800 px-3 py-1 rounded-full text-xs font-bold text-gray-400 border border-gray-700">Modo Cromático</span>
+       </div>
+
+      <div className={`w-64 h-64 rounded-full border-4 flex flex-col items-center justify-center relative shadow-2xl transition-colors duration-300 ${isTuned && isActive ? 'border-emerald-500 bg-emerald-500/10' : 'border-gray-700 bg-gray-800'}`}>
+        
+        {/* Marcadores */}
+        <div className="absolute top-4 w-1 h-4 bg-gray-500"></div>
+        
+        {/* Agulha */}
+        {isActive && (
+          <div 
+            className="absolute top-1/2 left-1/2 w-1 h-28 bg-emerald-400 origin-bottom transition-transform duration-200 ease-linear rounded-full z-10"
+            style={{ 
+              transform: `translate(-50%, -100%) rotate(${cents * 1.5}deg)` 
+            }}
+          ></div>
+        )}
+
+        <div className="z-20 text-center mt-8">
+          <span className={`text-6xl font-bold ${isTuned && isActive ? 'text-emerald-400' : 'text-white'}`}>
+            {isActive ? pitch : '--'}
+          </span>
+          <p className="text-gray-400 text-sm mt-2">{isActive ? `${cents > 0 ? '+' : ''}${cents} cents` : 'Toque para iniciar'}</p>
+        </div>
+      </div>
+
+      <button 
+        onClick={() => setIsActive(!isActive)}
+        className={`mt-12 px-8 py-4 rounded-full font-bold text-lg flex items-center gap-2 shadow-lg transition-all ${isActive ? 'bg-red-500/20 text-red-500 border border-red-500/50' : 'bg-emerald-500 text-gray-950 hover:bg-emerald-400'}`}
+      >
+        {isActive ? <Pause /> : <Mic />}
+        {isActive ? 'Parar Afinador' : 'Ligar Microfone'}
+      </button>
+
+      {/* Indicadores Visuais */}
+      {isActive && (
+        <div className="flex justify-between w-full max-w-xs mt-8 px-4 text-xs font-bold text-gray-500">
+          <span className={cents < -5 ? 'text-yellow-500' : ''}>MUITO GRAVE</span>
+          <span className={isTuned ? 'text-emerald-500' : ''}>AFINADO</span>
+          <span className={cents > 5 ? 'text-red-500' : ''}>MUITO AGUDO</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// --- UTIL COMPONENTS ---
+function SongCard({ song, onClick, badge, badgeColor = "bg-emerald-500/20 text-emerald-400" }) {
+  return (
+    <div onClick={onClick} className="bg-gray-800 p-4 rounded-xl border border-gray-700 flex justify-between items-center cursor-pointer hover:bg-gray-750 transition">
+      <div>
+        <h4 className="font-bold text-white text-base">{song.title}</h4>
+        <p className="text-sm text-gray-400">{song.artist}</p>
+        <div className="flex gap-1 mt-2">
+          {song.chords.map((c, i) => <span key={i} className="text-[10px] bg-gray-900 px-2 py-0.5 rounded text-gray-300">{c}</span>)}
+        </div>
+      </div>
+      <div className="flex flex-col items-end gap-2">
+        <span className={`text-[10px] font-bold px-2 py-1 rounded ${badgeColor}`}>{badge}</span>
+      </div>
+    </div>
+  );
+}
